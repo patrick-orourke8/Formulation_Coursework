@@ -1,13 +1,12 @@
 import numpy as np
 import matplotlib.pyplot as plt
-import pandas
 from scipy.integrate import solve_ivp
 
 ################### Constants ###########################
 
 # Initial Conditions
-c_initial = 8 # gkg-1 (Intitial concentration of reactor)
-T_initial = 15 # °C (Intial temperature of reactor)
+c_initial = 8 # gkg-1 (Intitial concentration in reactor)
+Temp_initial = 15 # °C (Intial temperature of reactor)
 
 # Seed Paramaters
 Lavg_seed = 100 # µm (Average length of seeds)
@@ -17,31 +16,35 @@ Seed_mass = 1 # g (Mass of seeds)
 # Particle Properties
 ρ_crystal = 1.11e-12 # gµm-3 (Density of crystal)
 Shape_factor = np.pi/4 # (Shape factor of crystal)
+a = 3.37 # gkg-1
+b = 0.0359 # °C-1
 
 # Numerical Paramaters
-L_max = 500 # µm (Maximum length of crystal)
-L_Bin = 1 # µm (Length of bin for crystal length distribution)
-T_max = 86400 # s (Maximum time for simulation)
+Length_max = 500 # µm (Maximum length of crystal)
+Length_Bin = 1 # µm (Length of bin for crystal length distribution)
+Time_max = 86400 # s (Maximum time for simulation)
 
-# Experimental Kinetic Data
-data = pandas.read_csv(r"C:/Users/paddy/Documents/GitHub/Formulation_Coursework/SoF-Coursework-26-27-KineticData.csv")
+# Calculated kinetic paramaters
+k1 = 25.41
+k2 = 1.319
+A = 139613300.012135
+B = 9.99666338281287
 
-Supersaturation_exp = data["Supersaturation [-]"]
-GrowthRate_exp = data["Growth rate [μm s^{-1}]"]
-NucleationRate_exp = data["Nucleation rate [s^{-1} kg^{-1}]"]
+Length_array = np.arange(Length_Bin, Length_max+Length_Bin, Length_Bin)
+f0 = np.exp(-0.5 * (((Length_array - Lavg_seed)/ Sdev_seed)**2))
 
-print(Supersaturation_exp)
-
+dt = 20  # s
+Time_steps = Time_max/dt
 ################### Required Functions #####################
 
-def Growth_rate(S, T):
+def Growth_rate(S):
     ''' Function to calucalte the growth rate of the Optimus crystal
 
     S = Supersaturation of liquid phase solution,  c_solution / c*
     T = Temperature, K
 
     '''
-    return k1*(S-1)^k2
+    return k1*(S-1)**k2
 
 def Nucleation_rate(S):
     ''' Function to calucalte the nucleation rate of the Optimus crystal
@@ -49,7 +52,7 @@ def Nucleation_rate(S):
     S = Supersaturation of liquid phase solution,  c_solution / c*
 
     '''
-    return A*np.exp(-B/(np.ln(S)^2))
+    return A*np.exp(-B/(np.log(S)**2))
 
 def Solubility(T):
     ''' Function to calucalte the solubility of the Optimus crystal in the liquid phase
@@ -58,3 +61,40 @@ def Solubility(T):
 
     '''
     return a*np.exp(b*T)
+
+##### ODE function #####
+
+def ODEsolve(t, Z):
+
+    # unpacking state variables
+    zero_moment, first_moment, second_moment, third_moment, concentration = Z
+
+    # Calculating equilibrium solute concentration 
+    T = Temp_initial
+    c_star = Solubility(T)
+
+
+    # Supersaturation of liquid solute in solution
+    Supersaturation = concentration/c_star
+
+    # Growth and Nucleation rate caluclaiton 
+    J = Nucleation_rate(Supersaturation) # Nucleation Rate
+    G = Growth_rate(Supersaturation) # Growth Rate
+
+    dm0_dt = J
+    dm1_dt = G*zero_moment
+    dm2_dt = 2*G*first_moment
+    dm3_dt = 3*G*second_moment
+    dc_dt = -ρ_crystal*Shape_factor*(3*G*second_moment)
+
+    return [dm0_dt, dm1_dt, dm2_dt, dm3_dt, dc_dt]
+
+m0_initial = Seed_mass
+m1_initial = np.trapezoid((Length_array*f0), Length_array)
+m2_initial = np.trapezoid((Length_array**2)*f0, Length_array)
+m3_initial = np.trapezoid((Length_array**3)*f0, Length_array)
+concentration_initial = c_initial
+
+initial_state = [m0_initial, m1_initial, m2_initial, m3_initial, concentration_initial]
+
+sol = solve_ivp(ODEsolve, (0, Time_max), initial_state)
