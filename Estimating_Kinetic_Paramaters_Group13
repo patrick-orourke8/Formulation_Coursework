@@ -1,0 +1,37 @@
+import numpy as np
+import pandas
+from scipy.optimize import minimize
+
+# Experimental Kinetic Data
+data = pandas.read_csv(r"C:/Users/paddy/Documents/GitHub/Formulation_Coursework/SoF-Coursework-26-27-KineticData.csv")
+
+Supersaturation_exp = data["Supersaturation [-]"]
+GrowthRate_exp = data["Growth rate [μm s^{-1}]"]
+NucleationRate_exp = data["Nucleation rate [s^{-1} kg^{-1}]"]
+
+################### Required Functions #####################
+
+def Growth_rate_sumsquares(params):
+
+    k1, k2 = params
+
+    Sum_Squares = 0
+    for i in range(len(Supersaturation_exp)):
+        Sum_Squares = Sum_Squares + (k1*(Supersaturation_exp[i]-1)**k2 - GrowthRate_exp[i])**2
+
+    return Sum_Squares
+
+def Nucleation_rate_sumsquares(params):
+
+    A, B = params
+    Sum_Squares_normalised = 0
+    for i in range(10, len(Supersaturation_exp)):
+        Sum_Squares_normalised = Sum_Squares_normalised + ((A*np.exp(-B/(np.log(Supersaturation_exp[i])**2)) - NucleationRate_exp[i])**2)/NucleationRate_exp[i]
+    return Sum_Squares_normalised
+
+################### Determining Paramaters #################
+
+sol1 = minimize(Growth_rate_sumsquares, [1.0, 1.0])
+sol2 = minimize(Nucleation_rate_sumsquares, [1.4e8, 10])
+print(sol1)
+print(sol2)

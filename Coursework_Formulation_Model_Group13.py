@@ -24,7 +24,13 @@ L_Bin = 1 # µm (Length of bin for crystal length distribution)
 T_max = 86400 # s (Maximum time for simulation)
 
 # Experimental Kinetic Data
-Supersaturation_exp = pandas.read_csv(filepath_or_buffer= r"C:/Users/paddy/Documents/GitHub/Dissertation_TestCode/SoF-Coursework-26-27-KineticData.csv", header=0)
+data = pandas.read_csv(r"C:/Users/paddy/Documents/GitHub/Formulation_Coursework/SoF-Coursework-26-27-KineticData.csv")
+
+Supersaturation_exp = data["Supersaturation [-]"]
+GrowthRate_exp = data["Growth rate [μm s^{-1}]"]
+NucleationRate_exp = data["Nucleation rate [s^{-1} kg^{-1}]"]
+
+print(Supersaturation_exp)
 
 ################### Required Functions #####################
 
@@ -46,11 +52,9 @@ def Nucleation_rate(S):
     return A*np.exp(-B/(np.ln(S)^2))
 
 def Solubility(T):
-     ''' Function to calucalte the solubility of the Optimus crystal in the liquid phase
+    ''' Function to calucalte the solubility of the Optimus crystal in the liquid phase
 
     T = Temperature, K
 
     '''
-     return a*np.exp(b*T)
-
-
+    return a*np.exp(b*T)
