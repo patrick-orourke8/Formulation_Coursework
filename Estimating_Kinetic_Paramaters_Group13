@@ -1,6 +1,7 @@
 import numpy as np
 import pandas
 from scipy.optimize import minimize
+import matplotlib.pyplot as plt
 
 # Experimental Kinetic Data
 data = pandas.read_csv(r"C:/Users/paddy/Documents/GitHub/Formulation_Coursework/SoF-Coursework-26-27-KineticData.csv")
@@ -17,21 +18,36 @@ def Growth_rate_sumsquares(params):
 
     Sum_Squares = 0
     for i in range(len(Supersaturation_exp)):
-        Sum_Squares = Sum_Squares + (k1*(Supersaturation_exp[i]-1)**k2 - GrowthRate_exp[i])**2
-
+        if GrowthRate_exp[i] > 0:
+            Sum_Squares = Sum_Squares + (k1*(Supersaturation_exp[i]-1)**k2 - GrowthRate_exp[i])**2
     return Sum_Squares
 
 def Nucleation_rate_sumsquares(params):
 
-    A, B = params
-    Sum_Squares_normalised = 0
-    for i in range(10, len(Supersaturation_exp)):
-        Sum_Squares_normalised = Sum_Squares_normalised + ((A*np.exp(-B/(np.log(Supersaturation_exp[i])**2)) - NucleationRate_exp[i])**2)/NucleationRate_exp[i]
-    return Sum_Squares_normalised
+    lnA, B = params
+    Sum_Squares = 0
+    for i in range(len(Supersaturation_exp)):
+        if NucleationRate_exp[i] > 0:
+            Sum_Squares = Sum_Squares + (lnA -B/np.log(Supersaturation_exp[i])**2 -np.log(NucleationRate_exp[i]))**2
+    return Sum_Squares
 
 ################### Determining Paramaters #################
 
 sol1 = minimize(Growth_rate_sumsquares, [1.0, 1.0])
-sol2 = minimize(Nucleation_rate_sumsquares, [1.4e8, 10])
-print(sol1)
-print(sol2)
+sol2 = minimize(Nucleation_rate_sumsquares, [np.log(1.2e6), 5])
+
+# Solution extraction
+
+print("########### Growth Rate model ############")
+print("Sucess: ", sol1.success)
+print("Final Summed Error: ", sol1.fun)
+print("k1 = ", sol1.x[0])
+print("k2 = ", sol1.x[1])
+
+print("\n")
+
+print("########### Nucleation Rate model ############")
+print("Sucess: ", sol2.success)
+print("Final Summed Error: ", sol2.fun)
+print("A = ", np.exp(sol2.x[0]))
+print("B = ", sol2.x[1])

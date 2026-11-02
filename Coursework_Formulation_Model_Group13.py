@@ -22,7 +22,7 @@ b = 0.0359 # °C-1
 # Numerical Paramaters
 Length_max = 500 # µm (Maximum length of crystal)
 Length_Bin = 1 # µm (Length of bin for crystal length distribution)
-Time_max = 8640 # s (Maximum time for simulation)
+Time_max = 86400 # s (Maximum time for simulation)
 
 # Calculated kinetic paramaters
 k1 = 25.41
@@ -32,9 +32,6 @@ B = 9.99666338281287
 
 Length_array = np.arange(Length_Bin, Length_max+Length_Bin, Length_Bin)
 f0 = np.exp(-0.5 * (((Length_array - Lavg_seed)/ Sdev_seed)**2))
-
-dt = 20  # s
-Time_steps = Time_max/dt
 
 ################### Required Functions #####################
 
@@ -130,4 +127,8 @@ plt.plot(time_array, conc_array)
 plt.plot(time_array, equilibrium_conc)
 plt.xlabel("Time (s)")
 plt.ylabel("Liquid phase concentration of Optimus (gkg-1)")
+plt.show()
+
+# check plot
+plt.plot(Length_array, f0)
 plt.show()
