@@ -34,7 +34,7 @@ def Nucleation_rate_sumsquares(params):
 ################### Determining Paramaters #################
 
 sol1 = minimize(Growth_rate_sumsquares, [1.0, 1.0])
-sol2 = minimize(Nucleation_rate_sumsquares, [np.log(1.2e6), 5])
+sol2 = minimize(Nucleation_rate_sumsquares, [1.0 , 1.0])
 
 # Solution extraction
 
