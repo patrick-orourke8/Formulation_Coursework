@@ -22,7 +22,8 @@ b = 0.0359 # °C-1
 # Numerical Paramaters
 Length_max = 500 # µm (Maximum length of crystal)
 Length_Bin = 1 # µm (Length of bin for crystal length distribution)
-Time_max = 100 # s (Maximum time for simulation)
+Time_max = 1000 # s (Maximum time for simulation)
+N = int(Length_max/Length_Bin)
 
 # Calculated kinetic paramaters
 k1 = 25.41
@@ -68,12 +69,46 @@ f0 = f0*scale_factor
 plt.plot(Length_array, f0)
 plt.show()
 
+# Calculating equilibrium solute concentration 
+
+c_star = Solubility(Temp_initial)
+
 ###### Finite Difference Model (semi-Discrete) #######
 
-def Fin_diff(t, Z):
-        
-    return 1 
+def Fin_diff_Solver(
+    t,
+    y,
+    c_star: float, 
+    lengthArray: np.ndarray,
+    grid_spacing: float):
+    
+    zero_moment, first_moment, second_moment, f,  concentration = y[0], y[1], y[2], y[3:-1], y[-1]
 
+    Supersaturation = concentration/c_star
+
+    J = Nucleation_rate(Supersaturation)
+    G = Growth_rate(Supersaturation)
+
+    # ghost cells (boundary conditions) to current state
+    particle_distribution = np.insert(f, 0, J/G)
+
+    # determine number of points in the pipe
+    number_of_points = lengthArray.size
+
+    # initialize an array to store derivatives
+    df_dt = np.zeros(number_of_points)
+
+    # generate the derivatives
+    dm0_dt = J
+    dm1_dt = G*zero_moment
+    dm2_dt = 2*G*first_moment
+    dm3_dt = 3*G*second_moment
+
+    df_dt = (G * (particle_distribution[:-1] - particle_distribution[1:])/grid_spacing)
+    dc_dt = -Shape_factor*ρ_crystal*(dm3_dt)
+
+
+    return np.concatenate(([dm0_dt, dm1_dt, dm2_dt], df_dt, [dc_dt]))
 
 ############ MoM Solver ###########
 
@@ -81,10 +116,6 @@ def MoM_Solver(t, Z):
 
     # unpacking state variables
     zero_moment, first_moment, second_moment, third_moment, forth_moment, concentration = Z
-
-    # Calculating equilibrium solute concentration 
-    T = Temp_initial
-    c_star = Solubility(T)
 
     # Supersaturation of liquid solute in solution
     Supersaturation = concentration/c_star
@@ -102,6 +133,32 @@ def MoM_Solver(t, Z):
 
     return [dm0_dt, dm1_dt, dm2_dt, dm3_dt, dm4_dt, dc_dt]
 
+################# This is for the Finite Difference Solver ###############################
+
+m0_initial = np.trapezoid((f0), Length_array)
+m1_initial = np.trapezoid((Length_array*f0), Length_array)
+m2_initial = np.trapezoid((Length_array**2)*f0, Length_array)
+concentration_initial = c_initial
+
+initial_state = np.concatenate(([m0_initial, m1_initial, m2_initial], f0, [concentration_initial]))
+
+time_array = np.linspace(0, Time_max, 200)
+
+sol = solve_ivp(Fin_diff_Solver, (0, Time_max), initial_state, t_eval=time_array, args=(c_star, Length_array, Length_Bin))
+
+# Unpacking solution 
+
+m0_array = sol.y[0, :]
+m1_array = sol.y[1, :]
+m2_array = sol.y[2, :]
+f_array = sol.y[3:-1, :]    
+conc_array = sol.y[-1, :]
+
+plt.plot(Length_array, f_array)
+plt.show()
+
+''' 
+################# This is for the Method of Moments Solver ###############################
 # Initial Conditions
 
 m0_initial = np.trapezoid((f0), Length_array)
@@ -144,3 +201,4 @@ plt.plot(time_array, equilibrium_conc)
 plt.xlabel("Time (s)")
 plt.ylabel("Liquid phase concentration of Optimus (gkg-1)")
 plt.show()
+'''
