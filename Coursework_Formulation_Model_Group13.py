@@ -22,16 +22,13 @@ b = 0.0359 # °C-1
 # Numerical Paramaters
 Length_max = 500 # µm (Maximum length of crystal)
 Length_Bin = 1 # µm (Length of bin for crystal length distribution)
-Time_max = 86400 # s (Maximum time for simulation)
+Time_max = 100 # s (Maximum time for simulation)
 
 # Calculated kinetic paramaters
 k1 = 25.41
 k2 = 1.319
 A = 139613300.012135
 B = 9.99666338281287
-
-Length_array = np.arange(Length_Bin, Length_max+Length_Bin, Length_Bin)
-f0 = np.exp(-0.5 * (((Length_array - Lavg_seed)/ Sdev_seed)**2))
 
 ################### Required Functions #####################
 
@@ -42,7 +39,7 @@ def Growth_rate(S):
     T = Temperature, K
 
     '''
-    return k1*(abs(S-1))**k2
+    return k1*(max(S-1, 0))**k2
 
 def Nucleation_rate(S):
     ''' Function to calucalte the nucleation rate of the Optimus crystal
@@ -60,9 +57,27 @@ def Solubility(T):
     '''
     return a*np.exp(b*T)
 
-##### ODE function #####
+# Particle size distribution & Grid Definition
 
-def ODEsolve(t, Z):
+Length_array = np.arange(Length_Bin, Length_max+Length_Bin, Length_Bin)
+f0 = np.exp(-0.5 * (((Length_array - Lavg_seed)/ Sdev_seed)**2))
+m3_initial = Seed_mass/(Shape_factor*ρ_crystal)
+scale_factor = m3_initial/np.trapezoid((Length_array**3)*f0, Length_array) # Caluclating scaling factor for PSD
+f0 = f0*scale_factor
+
+plt.plot(Length_array, f0)
+plt.show()
+
+###### Finite Difference Model (semi-Discrete) #######
+
+def Fin_diff(t, Z):
+        
+    return 1 
+
+
+############ MoM Solver ###########
+
+def MoM_Solver(t, Z):
 
     # unpacking state variables
     zero_moment, first_moment, second_moment, third_moment, forth_moment, concentration = Z
@@ -87,10 +102,11 @@ def ODEsolve(t, Z):
 
     return [dm0_dt, dm1_dt, dm2_dt, dm3_dt, dm4_dt, dc_dt]
 
-m0_initial = Seed_mass
+# Initial Conditions
+
+m0_initial = np.trapezoid((f0), Length_array)
 m1_initial = np.trapezoid((Length_array*f0), Length_array)
 m2_initial = np.trapezoid((Length_array**2)*f0, Length_array)
-m3_initial = np.trapezoid((Length_array**3)*f0, Length_array)
 m4_initial = np.trapezoid((Length_array**4)*f0, Length_array)
 concentration_initial = c_initial
 
@@ -98,7 +114,7 @@ initial_state = [m0_initial, m1_initial, m2_initial, m3_initial, m4_initial, con
 
 time_array = np.linspace(0, Time_max, 200)
 
-sol = solve_ivp(ODEsolve, (0, Time_max), initial_state, t_eval=time_array)
+sol = solve_ivp(MoM_Solver, (0, Time_max), initial_state, t_eval=time_array)
 
 # Unpacking solution 
 
@@ -127,8 +143,4 @@ plt.plot(time_array, conc_array)
 plt.plot(time_array, equilibrium_conc)
 plt.xlabel("Time (s)")
 plt.ylabel("Liquid phase concentration of Optimus (gkg-1)")
-plt.show()
-
-# check plot
-plt.plot(Length_array, f0)
 plt.show()
