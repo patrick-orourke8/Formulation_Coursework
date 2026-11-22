@@ -168,9 +168,6 @@ conc_array = sol.y[5, :]
 Number_weighted_average_Length = m1_array/m0_array
 Volume_weighted_average_Length = m4_array/m3_array
 
-
-
-
 # Plotting solid phase
 
 plt.plot(Length_array, f_array)
