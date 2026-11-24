@@ -5,7 +5,7 @@ from scipy.integrate import solve_ivp
 ################### Constants ###########################
 
 # Initial Conditions
-c_initial = 30 # gkg-1 (Intitial concentration in reactor)
+c_initial = 8 # gkg-1 (Intitial concentration in reactor)
 Temp_initial = 15 # °C (Intial temperature of reactor)
 
 # Seed Paramaters
@@ -66,6 +66,8 @@ def Solubility(T):
 
 Length_array = np.arange(Length_Bin, Length_max+Length_Bin, Length_Bin)
 f0 = np.exp(-0.5 * (((Length_array - Lavg_seed)/ Sdev_seed)**2))
+print(np.trapezoid((f0, Length_array)))
+
 m3_initial = Seed_mass/(Shape_factor*ρ_crystal)
 scale_factor = m3_initial/np.trapezoid((Length_array**3)*f0, Length_array) # Caluclating scaling factor for PSD
 f0 = f0*scale_factor
@@ -90,7 +92,6 @@ def Fin_diff_solver(
     
     J = Nucleation_rate(Supersaturation)
     G = Growth_rate(Supersaturation)
-    print(J)
     if G > 0:
     # ghost cells (boundary conditions) to current state
         particle_distribution = np.insert(f, 0, J/G)
@@ -168,8 +169,8 @@ Number_weighted_average_Length = m1_array/m0_array
 Volume_weighted_average_Length = m4_array/m3_array
 
 mass_crystls_produced_perunittime = ρ_crystal*Shape_factor*m3_array[-1]/Time_max
-print(mass_crystls_produced_perunittime)
-print(m3_array[-1])
+# print(mass_crystls_produced_perunittime)
+# print(m3_array[-1])
 
 # Plotting solid phase
 
