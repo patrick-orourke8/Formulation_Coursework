@@ -51,3 +51,28 @@ print("Sucess: ", sol2.success)
 print("Final Summed Error: ", sol2.fun)
 print("A = ", np.exp(sol2.x[0]))
 print("B = ", sol2.x[1])
+
+### Plotting ####
+
+def Growth_rate(S):
+    return sol1.x[0]*(S-1)**sol1.x[1]
+
+def Nucleation_rate(S):
+    return np.exp(sol2.x[0])*np.exp(-sol2.x[1]/(np.log(S)**2))
+
+GrowthRate_Model = Growth_rate(Supersaturation_exp)
+NucleationRate_Model = Nucleation_rate(Supersaturation_exp)
+
+plt.plot(Supersaturation_exp, NucleationRate_Model, 'k', label = 'Model')
+plt.plot(Supersaturation_exp, NucleationRate_exp, 'r', label = 'Experiemntal')
+plt.xlabel('Supersaturation')
+plt.ylabel('Nucelation Rate (s^{-1} kg^{-1})')
+plt.legend()
+plt.show()
+
+plt.plot(Supersaturation_exp, GrowthRate_Model, 'k', label = 'Model')
+plt.plot(Supersaturation_exp, GrowthRate_exp, 'r', label = 'Experiemntal')
+plt.xlabel('Supersaturation')
+plt.ylabel('Growth Rate (μm s^{-1})')
+plt.legend()
+plt.show()

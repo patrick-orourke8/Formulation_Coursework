@@ -5,7 +5,7 @@ from scipy.integrate import solve_ivp
 ################### Constants ###########################
 
 # Initial Conditions
-c_initial = 8 # gkg-1 (Intitial concentration in reactor)
+c_initial = 30 # gkg-1 (Intitial concentration in reactor)
 Temp_initial = 15 # °C (Intial temperature of reactor)
 
 # Seed Paramaters
@@ -90,7 +90,7 @@ def Fin_diff_solver(
     
     J = Nucleation_rate(Supersaturation)
     G = Growth_rate(Supersaturation)
-
+    print(J)
     if G > 0:
     # ghost cells (boundary conditions) to current state
         particle_distribution = np.insert(f, 0, J/G)
@@ -129,7 +129,6 @@ def MoM_Solver(t, Z):
 ################# This is for the Finite Difference Solver ###############################
 
 initial_state = np.append(f0, c_initial)
-print(initial_state.shape)
 time_array = np.linspace(0, Time_max, 200)
 
 sol = solve_ivp(Fin_diff_solver, (0, Time_max), initial_state, t_eval=time_array, args=(c_star, Length_array, Length_Bin))
@@ -167,6 +166,10 @@ conc_array = sol.y[5, :]
 
 Number_weighted_average_Length = m1_array/m0_array
 Volume_weighted_average_Length = m4_array/m3_array
+
+mass_crystls_produced_perunittime = ρ_crystal*Shape_factor*m3_array[-1]/Time_max
+print(mass_crystls_produced_perunittime)
+print(m3_array[-1])
 
 # Plotting solid phase
 
