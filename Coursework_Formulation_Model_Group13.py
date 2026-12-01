@@ -22,7 +22,7 @@ b = 0.0359 # °C-1
 # Numerical Paramaters
 Length_max = 500 # µm (Maximum length of crystal)
 Length_Bin = 1 # µm (Length of bin for crystal length distribution)
-Time_max = 100 # s (Maximum time for simulation)
+Time_max = 50 # s (Maximum time for simulation)
 N = int(Length_max/Length_Bin)
 
 # Calculated kinetic paramaters
@@ -66,8 +66,6 @@ def Solubility(T):
 
 Length_array = np.arange(Length_Bin, Length_max+Length_Bin, Length_Bin)
 f0 = np.exp(-0.5 * (((Length_array - Lavg_seed)/ Sdev_seed)**2))
-print(np.trapezoid((f0, Length_array)))
-
 m3_initial = Seed_mass/(Shape_factor*ρ_crystal)
 scale_factor = m3_initial/np.trapezoid((Length_array**3)*f0, Length_array) # Caluclating scaling factor for PSD
 f0 = f0*scale_factor
@@ -94,11 +92,11 @@ def Fin_diff_solver(
     G = Growth_rate(Supersaturation)
     if G > 0:
     # ghost cells (boundary conditions) to current state
-        particle_distribution = np.insert(f, 0, J/G)
+        particle_distribution = np.insert(f, 0, [2*J/G - f[0], J/G])
     else:
-        particle_distribution = np.insert(f, 0, 0)
+        particle_distribution = np.insert(f, 0, [0, 0])
 
-    df_dt = (G * (particle_distribution[:-1] - particle_distribution[1:])/grid_spacing)
+    df_dt = -G * (3*particle_distribution[2:]- 4*particle_distribution[1:-1]+ particle_distribution[:-2]) / (2*grid_spacing)
     f_timestep = f + df_dt
     dc_dt = -Shape_factor*ρ_crystal*(np.trapezoid(LengthArray**3*f_timestep, Length_array)-np.trapezoid(LengthArray**3*f, Length_array))
 
@@ -168,10 +166,6 @@ conc_array = sol.y[5, :]
 Number_weighted_average_Length = m1_array/m0_array
 Volume_weighted_average_Length = m4_array/m3_array
 
-mass_crystls_produced_perunittime = ρ_crystal*Shape_factor*m3_array[-1]/Time_max
-# print(mass_crystls_produced_perunittime)
-# print(m3_array[-1])
-
 # Plotting solid phase
 
 plt.plot(Length_array, f_array)
@@ -191,3 +185,14 @@ plt.plot(time_array, equilibrium_conc)
 plt.xlabel("Time (s)")
 plt.ylabel("Liquid phase concentration of Optimus (gkg-1)")
 plt.show()
+
+Summed_error = 0
+for i in range(f_array.shape[1]):
+    m3_finiteiff = (np.trapezoid(f_array[:, i]*Length_array**3, Length_array))
+    Normalised_error = (m3_array[i]-m3_finiteiff)/m3_array[i]
+    Summed_error += abs(Normalised_error)
+
+print("Summed error  = ", Summed_error)
+print("Average Normalised Error = ", Summed_error/f_array.shape[1])
+fines_fraction = (m0_array[-1] - m0_initial) / m0_array[-1]
+print("Fines fraction = ", fines_fraction)
